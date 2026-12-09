@@ -1,0 +1,1591 @@
+<!DOCTYPE html>
+<html lang="id" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TikPulse AI Studio — Audit Akun & Generator Video TikTok</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Plus Jakarta Sans"', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'monospace'],
+          },
+          colors: {
+            tiktokCyan: '#25F4EE',
+            tiktokPink: '#FE2C55',
+            surface: '#0B0F19',
+            card: '#111827',
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body {
+      background-color: #070A12;
+      color: #F3F4F6;
+      background-image:
+        radial-gradient(circle at 15% 10%, rgba(37, 244, 238, 0.08), transparent 35%),
+        radial-gradient(circle at 85% 15%, rgba(254, 44, 85, 0.08), transparent 35%);
+    }
+    .glass {
+      background: rgba(17, 24, 39, 0.72);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+    .glass-subtle {
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid rgba(255, 255, 255, 0.06);
+    }
+    .gradient-border {
+      position: relative;
+      background: #111827;
+      border-radius: 1rem;
+    }
+    .gradient-border::before {
+      content: "";
+      position: absolute;
+      inset: -1px;
+      border-radius: 1.05rem;
+      padding: 1px;
+      background: linear-gradient(135deg, rgba(37, 244, 238, 0.45), rgba(254, 44, 85, 0.45));
+      -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+      -webkit-mask-composite: xor;
+      mask-composite: exclude;
+      pointer-events: none;
+    }
+    .btn-primary {
+      background: linear-gradient(135deg, #25F4EE 0%, #00D2D3 35%, #FE2C55 100%);
+      color: #070A12;
+      font-weight: 700;
+      transition: all 0.2s ease;
+    }
+    .btn-primary:hover:not(:disabled) {
+      transform: translateY(-1px);
+      box-shadow: 0 10px 25px -5px rgba(254, 44, 85, 0.4), 0 8px 15px -6px rgba(37, 244, 238, 0.4);
+    }
+    .btn-primary:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #0B0F19;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #374151;
+      border-radius: 9999px;
+    }
+  </style>
+</head>
+<body class="min-h-screen antialiased selection:bg-tiktokPink selection:text-white">
+
+  <!-- Top Navigation -->
+  <header class="sticky top-0 z-40 glass border-b border-white/10">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-tr from-tiktokCyan via-indigo-500 to-tiktokPink flex items-center justify-center shadow-lg">
+          <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" stroke-width="2.3" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z"/>
+          </svg>
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <span class="font-extrabold text-base sm:text-lg tracking-tight text-white">TikPulse <span class="text-tiktokCyan">AI</span></span>
+            <span class="hidden sm:inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-mono bg-white/5 text-gray-300 border border-white/10">GitHub Ready</span>
+          </div>
+          <p class="text-[11px] text-gray-400 hidden sm:block">Audit Kualitas Akun & Generator Video HTML5 → MP4</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 sm:gap-3">
+        <!-- Model Selector -->
+        <select id="modelSelect" title="Pilih Model Gemini" class="bg-gray-900/90 border border-white/15 text-xs text-gray-200 rounded-lg px-2.5 py-2 focus:outline-none focus:border-tiktokCyan">
+          <option value="gemini-2.5-flash">Gemini 2.5 Flash (Cepat & Search)</option>
+          <option value="gemini-2.5-pro">Gemini 2.5 Pro (Analisis Mendalam)</option>
+        </select>
+
+        <!-- Gemini Connection Status Badge -->
+        <button id="openApiModalBtn" type="button" class="flex items-center gap-2 px-3 py-2 rounded-lg text-xs font-medium bg-emerald-500/10 border border-emerald-500/30 text-emerald-300 hover:bg-emerald-500/20 transition">
+          <span id="statusDot" class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+          <span id="statusLabel" class="hidden md:inline">Terhubung ke Google Gemini</span>
+          <span class="md:hidden">Gemini AI</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Container -->
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
+
+    <!-- Input URL Section -->
+    <section class="gradient-border p-6 sm:p-8 shadow-2xl">
+      <div class="max-w-3xl mx-auto text-center space-y-3 mb-6">
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-medium bg-tiktokCyan/10 text-tiktokCyan border border-tiktokCyan/25">
+          <span>AI Content Director & Account Auditor</span>
+        </div>
+        <h1 class="text-2xl sm:text-4xl font-extrabold tracking-tight text-white">
+          Kirim Link Akun TikTok Anda
+        </h1>
+        <p class="text-sm sm:text-base text-gray-400">
+          AI akan memeriksa persentase kualitas akun berdasarkan sinyal publik & karakteristik niche, lalu merancang video HTML5 9:16 berkualitas tinggi yang siap di-convert ke MP4.
+        </p>
+      </div>
+
+      <form id="auditForm" class="max-w-3xl mx-auto flex flex-col sm:flex-row gap-3">
+        <div class="relative flex-1">
+          <div class="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none text-gray-400">
+            <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24">
+              <path d="M19.59 6.69a4.83 4.83 0 0 1-3.77-4.25V2h-3.45v13.67a2.89 2.89 0 0 1-5.2 1.74 2.89 2.89 0 0 1 2.31-4.64 2.93 2.93 0 0 1 .88.13V9.4a6.84 6.84 0 0 0-1-.05A6.33 6.33 0 0 0 5 20.1a6.34 6.34 0 0 0 10.86-4.43v-7a8.16 8.16 0 0 0 4.77 1.52v-3.4a4.85 4.85 0 0 1-1-.1z"/>
+            </svg>
+          </div>
+          <input
+            id="tiktokUrlInput"
+            type="text"
+            required
+            placeholder="Tempel link akun TikTok (contoh: https://www.tiktok.com/@username atau @username)"
+            class="w-full pl-11 pr-4 py-3.5 rounded-xl bg-gray-950/90 border border-white/15 text-white placeholder-gray-500 text-sm focus:outline-none focus:border-tiktokCyan focus:ring-1 focus:ring-tiktokCyan transition"
+          />
+        </div>
+        <button id="analyzeBtn" type="submit" class="btn-primary px-6 py-3.5 rounded-xl text-sm flex items-center justify-center gap-2 whitespace-nowrap shadow-lg">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"/>
+          </svg>
+          <span>Analisis & Buat Konten Video</span>
+        </button>
+      </form>
+
+      <!-- Error Alert -->
+      <div id="errorAlert" class="hidden max-w-3xl mx-auto mt-4 p-4 rounded-xl bg-red-500/10 border border-red-500/30 text-red-200 text-xs sm:text-sm flex items-start justify-between gap-3">
+        <div class="flex items-start gap-2.5">
+          <svg class="w-5 h-5 text-red-400 shrink-0 mt-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/>
+          </svg>
+          <div>
+            <p class="font-semibold text-red-300">Gagal Memproses Permintaan Gemini AI</p>
+            <p id="errorText" class="mt-0.5 text-red-200/90"></p>
+          </div>
+        </div>
+        <button id="openApiFromErrorBtn" type="button" class="px-3 py-1.5 rounded-lg bg-red-500/20 hover:bg-red-500/30 text-red-200 text-xs font-semibold whitespace-nowrap">
+          Atur API Key
+        </button>
+      </div>
+    </section>
+
+    <!-- Standby Section (Zero Demo / Zero Dummy Data before user submits link) -->
+    <section id="standbySection" class="glass rounded-2xl p-8 sm:p-10 text-center space-y-6">
+      <div class="w-14 h-14 mx-auto rounded-2xl bg-white/5 border border-white/10 flex items-center justify-center text-tiktokCyan">
+        <svg class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/>
+        </svg>
+      </div>
+      <div class="max-w-xl mx-auto space-y-2">
+        <h2 class="text-lg sm:text-xl font-bold text-white">Siap Menganalisis Akun TikTok Anda</h2>
+        <p class="text-xs sm:text-sm text-gray-400">
+          Tidak ada simulasi atau data acak yang dimuat. Masukkan link profil TikTok Anda di kolom atas untuk memulai audit nyata dan pembuatan video otomatis.
+        </p>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4 max-w-4xl mx-auto text-left pt-2">
+        <div class="glass-subtle rounded-xl p-4 space-y-1.5">
+          <span class="text-xs font-mono text-tiktokCyan">LANGKAH 01</span>
+          <h3 class="text-sm font-bold text-white">Audit Kualitas Akun (%)</h3>
+          <p class="text-xs text-gray-400 leading-relaxed">Gemini menelusuri sinyal publik akun dan menghitung skor potensi FYP, kejelasan niche, dan kekuatan hook.</p>
+        </div>
+        <div class="glass-subtle rounded-xl p-4 space-y-1.5">
+          <span class="text-xs font-mono text-tiktokPink">LANGKAH 02</span>
+          <h3 class="text-sm font-bold text-white">Video HTML5 Editorial 9:16</h3>
+          <p class="text-xs text-gray-400 leading-relaxed">Menyusun naskah 4 adegan yang substansial (tanpa clickbait kosong) dan merendernya langsung menjadi video HTML.</p>
+        </div>
+        <div class="glass-subtle rounded-xl p-4 space-y-1.5">
+          <span class="text-xs font-mono text-emerald-400">LANGKAH 03</span>
+          <h3 class="text-sm font-bold text-white">Convert ke MP4 & Seri Lanjutan</h3>
+          <p class="text-xs text-gray-400 leading-relaxed">Ekspor video ke format .mp4 siap unggah TikTok dan biarkan AI merancang episode berikutnya secara otonom.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Loading Section -->
+    <section id="loadingSection" class="hidden glass rounded-2xl p-10 text-center space-y-5">
+      <div class="relative w-16 h-16 mx-auto">
+        <div class="absolute inset-0 rounded-full border-4 border-tiktokCyan/20"></div>
+        <div class="absolute inset-0 rounded-full border-4 border-t-tiktokCyan border-r-tiktokPink animate-spin"></div>
+      </div>
+      <div class="space-y-1.5 max-w-md mx-auto">
+        <h3 id="loadingTitle" class="text-base sm:text-lg font-bold text-white">Menelusuri Profil & Menghitung Skor Akun...</h3>
+        <p id="loadingSubtitle" class="text-xs sm:text-sm text-gray-400">Gemini AI sedang menganalisis niche akun dan merancang konsep video berpotensi viral.</p>
+      </div>
+    </section>
+
+    <!-- Results Dashboard (Hidden until analysis completes) -->
+    <section id="resultsSection" class="hidden space-y-6">
+
+      <!-- Top Row: Account Audit Card + Strategy & Sources -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+
+        <!-- Left 5 Cols: Score Gauge & Breakdown -->
+        <div class="lg:col-span-5 glass rounded-2xl p-6 flex flex-col justify-between space-y-6">
+          <div class="flex items-start justify-between gap-3">
+            <div>
+              <span class="text-[11px] font-mono uppercase tracking-wider text-tiktokCyan">Hasil Audit Kualitas Akun</span>
+              <h2 id="profileHandleDisplay" class="text-xl font-extrabold text-white mt-0.5">@username</h2>
+              <span id="profileNicheBadge" class="inline-block mt-1.5 px-2.5 py-0.5 rounded-md text-xs font-medium bg-tiktokPink/15 text-tiktokPink border border-tiktokPink/30">
+                Kategori Niche
+              </span>
+            </div>
+            <a id="profileExternalLink" href="#" target="_blank" rel="noopener noreferrer" class="p-2 rounded-lg bg-white/5 hover:bg-white/10 text-gray-300 transition" title="Buka Profil TikTok">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"/>
+              </svg>
+            </a>
+          </div>
+
+          <!-- Circular Gauge -->
+          <div class="flex items-center gap-6 py-2">
+            <div class="relative w-32 h-32 shrink-0 flex items-center justify-center">
+              <svg class="w-32 h-32 -rotate-90" viewBox="0 0 120 120">
+                <circle cx="60" cy="60" r="50" stroke="rgba(255,255,255,0.08)" stroke-width="10" fill="none" />
+                <circle id="scoreCircle" cx="60" cy="60" r="50" stroke="url(#scoreGrad)" stroke-width="10" stroke-linecap="round" fill="none"
+                  stroke-dasharray="314.16" stroke-dashoffset="314.16" class="transition-all duration-1000 ease-out" />
+                <defs>
+                  <linearGradient id="scoreGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+                    <stop offset="0%" stop-color="#25F4EE" />
+                    <stop offset="100%" stop-color="#FE2C55" />
+                  </linearGradient>
+                </defs>
+              </svg>
+              <div class="absolute inset-0 flex flex-col items-center justify-center">
+                <span id="scorePercentageText" class="text-3xl font-extrabold text-white">0%</span>
+                <span id="scoreGradeLabel" class="text-[10px] font-mono uppercase text-gray-400">Skor Akun</span>
+              </div>
+            </div>
+
+            <div class="space-y-2 flex-1">
+              <p id="auditVerdictSummary" class="text-xs sm:text-sm text-gray-300 leading-relaxed"></p>
+            </div>
+          </div>
+
+          <!-- 4 Sub-metrics -->
+          <div id="subMetricsGrid" class="grid grid-cols-2 gap-3 pt-2 border-t border-white/10">
+            <!-- Populated dynamically -->
+          </div>
+        </div>
+
+        <!-- Right 7 Cols: Editorial Strategy & Grounding Sources -->
+        <div class="lg:col-span-7 glass rounded-2xl p-6 flex flex-col justify-between space-y-5">
+          <div class="space-y-4">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-[11px] font-mono uppercase tracking-wider text-tiktokPink">Strategi & Konsep Konten Viral</span>
+              <span id="episodeCounterBadge" class="px-2.5 py-0.5 rounded-full text-xs font-mono bg-white/10 text-gray-200">Episode #1</span>
+            </div>
+
+            <div>
+              <h3 id="contentConceptTitle" class="text-lg sm:text-xl font-bold text-white">Judul Konsep Konten</h3>
+              <p id="contentWhyItWorks" class="text-xs sm:text-sm text-gray-400 mt-1 leading-relaxed"></p>
+            </div>
+
+            <!-- 4 Scenes Script Breakdown -->
+            <div class="space-y-2.5">
+              <h4 class="text-xs font-semibold uppercase tracking-wider text-gray-400">Alur Naskah Video 4 Adegan (Editorial):</h4>
+              <div id="scenesScriptList" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <!-- Populated dynamically -->
+              </div>
+            </div>
+
+            <!-- Caption & Hashtags -->
+            <div class="glass-subtle rounded-xl p-3.5 space-y-2">
+              <div class="flex items-center justify-between">
+                <span class="text-[11px] font-mono text-gray-400">CAPTION & HASHTAG SIAP POSTING</span>
+                <button id="copyCaptionBtn" type="button" class="text-xs text-tiktokCyan hover:underline font-medium">Salin Caption</button>
+              </div>
+              <p id="tiktokCaptionText" class="text-xs text-gray-200 leading-relaxed"></p>
+              <p id="tiktokHashtagsText" class="text-xs font-mono text-tiktokCyan"></p>
+            </div>
+          </div>
+
+          <!-- Public Search Grounding Sources -->
+          <div id="groundingSourcesBox" class="hidden pt-3 border-t border-white/10">
+            <p class="text-[11px] font-mono text-gray-400 mb-1.5">Referensi Penelusuran Publik Google:</p>
+            <div id="groundingSourcesList" class="flex flex-wrap gap-2"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Bottom Row: HTML5 9:16 Video Studio & MP4 Converter + Autonomous Next Episode -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+        <!-- Video Preview Canvas (5 Cols) -->
+        <div class="lg:col-span-5 glass rounded-2xl p-6 flex flex-col items-center space-y-4">
+          <div class="w-full flex items-center justify-between">
+            <span class="text-xs font-mono text-tiktokCyan uppercase">Preview Video HTML5 (9:16)</span>
+            <span id="videoDurationBadge" class="text-xs font-mono text-gray-400">00:16 • 720×1280</span>
+          </div>
+
+          <!-- 9:16 Aspect Container -->
+          <div class="relative w-full max-w-[300px] aspect-[9/16] rounded-2xl overflow-hidden border border-white/15 shadow-2xl bg-black">
+            <canvas id="videoCanvas" width="720" height="1280" class="w-full h-full object-contain block"></canvas>
+          </div>
+
+          <!-- Playback Controls -->
+          <div class="w-full max-w-[300px] flex items-center justify-between gap-2">
+            <button id="playPauseBtn" type="button" class="flex-1 py-2.5 px-4 rounded-xl bg-white/10 hover:bg-white/15 text-white text-xs font-semibold flex items-center justify-center gap-2 transition">
+              <span id="playPauseIcon">⏸</span>
+              <span id="playPauseLabel">Jeda Video</span>
+            </button>
+            <button id="replayBtn" type="button" class="py-2.5 px-3 rounded-xl bg-white/10 hover:bg-white/15 text-gray-200 text-xs font-semibold transition" title="Ulangi dari awal">
+              ↺ Ulang
+            </button>
+            <button id="voiceToggleBtn" type="button" class="py-2.5 px-3 rounded-xl bg-tiktokCyan/15 border border-tiktokCyan/30 text-tiktokCyan text-xs font-semibold transition" title="Suara Narasi & Musik">
+              🔊 Audio On
+            </button>
+          </div>
+        </div>
+
+        <!-- Export Controls & Autonomous AI Director (7 Cols) -->
+        <div class="lg:col-span-7 space-y-6">
+
+          <!-- Export & MP4 Conversion Box -->
+          <div class="glass rounded-2xl p-6 space-y-5">
+            <div>
+              <span class="text-[11px] font-mono uppercase tracking-wider text-emerald-400">Ekspor & Konversi Siap Unggah</span>
+              <h3 class="text-lg font-bold text-white mt-0.5">Unduh Video HTML atau Convert ke MP4 TikTok</h3>
+              <p class="text-xs sm:text-sm text-gray-400 mt-1">
+                File video HTML dapat dijalankan langsung di browser mana pun sebagai animasi video mandiri, atau konversi menjadi file <code class="text-tiktokCyan">.mp4</code> agar langsung terbaca oleh aplikasi TikTok.
+              </p>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <!-- Download Standalone HTML Video -->
+              <button id="downloadHtmlVideoBtn" type="button" class="p-4 rounded-xl bg-white/5 hover:bg-white/10 border border-white/15 text-left transition group">
+                <div class="flex items-center justify-between mb-1.5">
+                  <span class="px-2 py-0.5 rounded text-[10px] font-mono bg-tiktokCyan/15 text-tiktokCyan">FILE .HTML</span>
+                  <svg class="w-4 h-4 text-gray-400 group-hover:text-white transition" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/>
+                  </svg>
+                </div>
+                <p class="text-sm font-bold text-white">Download Video HTML</p>
+                <p class="text-xs text-gray-400 mt-0.5">File HTML mandiri yang otomatis memutar video 9:16 saat dibuka.</p>
+              </button>
+
+              <!-- Convert HTML to MP4 -->
+              <button id="convertMp4Btn" type="button" class="p-4 rounded-xl bg-gradient-to-br from-tiktokPink/20 to-tiktokCyan/10 hover:from-tiktokPink/30 hover:to-tiktokCyan/20 border border-tiktokPink/40 text-left transition group">
+                <div class="flex items-center justify-between mb-1.5">
+                  <span class="px-2 py-0.5 rounded text-[10px] font-mono bg-tiktokPink text-white font-bold">HTML → MP4</span>
+                  <svg class="w-4 h-4 text-tiktokPink group-hover:scale-110 transition" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M7 4v16M17 4v16M3 8h4m10 0h4M3 12h18M3 16h4m10 0h4M4 20h16a1 1 0 001-1V5a1 1 0 00-1-1H4a1 1 0 00-1 1v14a1 1 0 001 1z"/>
+                  </svg>
+                </div>
+                <p class="text-sm font-bold text-white">Convert HTML ke MP4</p>
+                <p class="text-xs text-gray-300 mt-0.5">Render langsung kanvas video & audio menjadi file .mp4 untuk TikTok.</p>
+              </button>
+            </div>
+
+            <!-- MP4 Conversion Progress -->
+            <div id="mp4ProgressBox" class="hidden p-4 rounded-xl bg-gray-950/90 border border-tiktokCyan/30 space-y-2">
+              <div class="flex items-center justify-between text-xs">
+                <span id="mp4StatusText" class="font-medium text-tiktokCyan">Merender frame video ke MP4...</span>
+                <span id="mp4PercentText" class="font-mono text-white">0%</span>
+              </div>
+              <div class="w-full h-2 rounded-full bg-white/10 overflow-hidden">
+                <div id="mp4ProgressBar" class="h-full bg-gradient-to-r from-tiktokCyan to-tiktokPink transition-all duration-150" style="width: 0%"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Autonomous Next Content Generator -->
+          <div class="glass rounded-2xl p-6 space-y-4">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div>
+                <span class="text-[11px] font-mono uppercase tracking-wider text-tiktokCyan">Autonomous Content Engine</span>
+                <h3 class="text-base sm:text-lg font-bold text-white mt-0.5">AI Pikirkan Konten Selanjutnya</h3>
+                <p class="text-xs text-gray-400 mt-0.5">
+                  AI mengevaluasi episode sebelumnya pada akun ini dan menentukan topik lanjutan yang paling relevan secara otomatis.
+                </p>
+              </div>
+              <button id="nextEpisodeBtn" type="button" class="btn-primary px-5 py-3 rounded-xl text-xs sm:text-sm flex items-center justify-center gap-2 shrink-0">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.3" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z"/>
+                </svg>
+                <span>Buat Konten Selanjutnya</span>
+              </button>
+            </div>
+
+            <!-- Session Episode History -->
+            <div id="historyContainer" class="space-y-2 pt-2 border-t border-white/10">
+              <p class="text-[11px] font-mono text-gray-400">RIWAYAT KONTEN YANG DIRANCANG AI:</p>
+              <div id="episodeHistoryList" class="space-y-2 max-h-48 overflow-y-auto pr-1">
+                <!-- Populated dynamically -->
+              </div>
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Optional API Key Modal (For standalone GitHub Pages hosting) -->
+  <div id="apiModal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="glass rounded-2xl max-w-md w-full p-6 space-y-4 border border-white/15 shadow-2xl">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-bold text-white">Koneksi Akun Google Gemini</h3>
+        <button id="closeApiModalBtn" type="button" class="text-gray-400 hover:text-white text-lg leading-none">&times;</button>
+      </div>
+      <p class="text-xs text-gray-300 leading-relaxed">
+        Saat dijalankan di lingkungan Google Gemini, koneksi sudah aktif secara otomatis. Jika Anda menjalankan file <code class="text-tiktokCyan">index.html</code> ini secara mandiri di <strong>GitHub Pages</strong>, masukkan Gemini API Key Anda di bawah ini (tersimpan aman di browser Anda).
+      </p>
+      <div class="space-y-2">
+        <label for="geminiApiKeyInput" class="block text-xs font-medium text-gray-300">Gemini API Key (Opsional di Gemini, Wajib di GitHub Pages)</label>
+        <input id="geminiApiKeyInput" type="password" placeholder="AIzaSy..." class="w-full px-3.5 py-2.5 rounded-xl bg-gray-950 border border-white/15 text-sm text-white focus:outline-none focus:border-tiktokCyan" />
+      </div>
+      <div class="flex items-center justify-between pt-2 gap-2">
+        <a href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener noreferrer" class="text-xs text-tiktokCyan hover:underline">
+          Dapatkan API Key di Google AI Studio →
+        </a>
+        <div class="flex items-center gap-2">
+          <button id="clearApiKeyBtn" type="button" class="px-3 py-2 rounded-lg bg-white/5 hover:bg-white/10 text-xs text-gray-300">Reset</button>
+          <button id="saveApiKeyBtn" type="button" class="btn-primary px-4 py-2 rounded-lg text-xs">Simpan</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. STATE & GEMINI CONFIGURATION
+    // =========================================================================
+    const DEFAULT_API_KEY = ""; // Otomatis diisi oleh runtime Google Gemini jika tersedia
+    const STORAGE_KEY = "tikpulse_gemini_api_key";
+
+    const state = {
+      handle: "",
+      profileUrl: "",
+      auditData: null,
+      currentContent: null,
+      episodeHistory: [],
+      groundingSources: [],
+      isPlaying: false,
+      audioEnabled: true,
+      animationFrameId: null,
+      startTime: 0,
+      pausedAt: 0,
+      totalDurationMs: 16000, // 4 scenes x 4 seconds
+      lastSpokenScene: -1,
+      audioCtx: null,
+      ambientOscs: [],
+      isRecordingMp4: false
+    };
+
+    function getEffectiveApiKey() {
+      const saved = localStorage.getItem(STORAGE_KEY);
+      return (saved && saved.trim()) ? saved.trim() : DEFAULT_API_KEY;
+    }
+
+    function updateConnectionBadge() {
+      const saved = localStorage.getItem(STORAGE_KEY);
+      const label = document.getElementById("statusLabel");
+      if (saved && saved.trim()) {
+        label.textContent = "Terhubung (Custom API Key)";
+      } else {
+        label.textContent = "Terhubung ke Google Gemini";
+      }
+    }
+
+    // =========================================================================
+    // 2. PARSE TIKTOK URL / HANDLE
+    // =========================================================================
+    function parseTikTokInput(rawInput) {
+      let cleaned = rawInput.trim();
+      if (!cleaned) return null;
+
+      let handle = "";
+      try {
+        if (cleaned.startsWith("http://") || cleaned.startsWith("https://")) {
+          const urlObj = new URL(cleaned);
+          const pathParts = urlObj.pathname.split("/").filter(Boolean);
+          const atPart = pathParts.find(p => p.startsWith("@"));
+          if (atPart) {
+            handle = atPart;
+          } else if (pathParts.length > 0) {
+            handle = "@" + pathParts[0].replace(/^@/, "");
+          }
+        } else {
+          handle = cleaned.startsWith("@") ? cleaned.split(/[/?#]/)[0] : "@" + cleaned.split(/[/?#]/)[0];
+        }
+      } catch (e) {
+        handle = cleaned.startsWith("@") ? cleaned : "@" + cleaned;
+      }
+
+      handle = handle.replace(/[^a-zA-Z0-9._@]/g, "");
+      if (!handle || handle === "@") return null;
+
+      return {
+        handle,
+        profileUrl: `https://www.tiktok.com/${handle}`
+      };
+    }
+
+    // =========================================================================
+    // 3. GEMINI API CLIENT (WITH GOOGLE SEARCH GROUNDING & RETRY)
+    // =========================================================================
+    async function callGeminiAPI({ prompt, useSearch = true }) {
+      const model = document.getElementById("modelSelect").value || "gemini-2.5-flash";
+      const apiKey = getEffectiveApiKey();
+      const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`;
+
+      const payload = {
+        contents: [{ parts: [{ text: prompt }] }],
+        generationConfig: {
+          temperature: 0.7
+        }
+      };
+
+      if (useSearch) {
+        payload.tools = [{ googleSearch: {} }];
+      }
+
+      const delays = [1000, 2000, 4000];
+      let lastError = null;
+
+      for (let attempt = 0; attempt <= delays.length; attempt++) {
+        try {
+          const res = await fetch(endpoint, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(payload)
+          });
+
+          const data = await res.json();
+          if (!res.ok) {
+            const msg = data?.error?.message || `HTTP ${res.status}`;
+            throw new Error(msg);
+          }
+
+          const candidate = data?.candidates?.[0];
+          const text = candidate?.content?.parts?.map(p => p.text || "").join("") || "";
+          const chunks = candidate?.groundingMetadata?.groundingChunks || [];
+          const sources = chunks
+            .filter(c => c.web && c.web.uri)
+            .map(c => ({ title: c.web.title || c.web.uri, uri: c.web.uri }));
+
+          return { text, sources };
+        } catch (err) {
+          lastError = err;
+          if (attempt < delays.length) {
+            await new Promise(r => setTimeout(r, delays[attempt]));
+          }
+        }
+      }
+      throw lastError;
+    }
+
+    function extractJsonFromText(rawText) {
+      const cleaned = rawText.replace(/```json\s*/gi, "").replace(/```\s*/g, "").trim();
+      const start = cleaned.indexOf("{");
+      const end = cleaned.lastIndexOf("}");
+      if (start === -1 || end === -1 || end <= start) {
+        throw new Error("Format respons AI tidak valid. Silakan coba lagi.");
+      }
+      return JSON.parse(cleaned.slice(start, end + 1));
+    }
+
+    // =========================================================================
+    // 4. AUDIT ACCOUNT & GENERATE HIGH-QUALITY EDITORIAL VIDEO CONTENT
+    // =========================================================================
+    async function analyzeAccountAndCreateFirstVideo(parsed) {
+      const prompt = `Kamu adalah Senior TikTok Growth Strategist dan Creative Director profesional.
+Tugasmu:
+1. Telusuri informasi publik mengenai akun TikTok "${parsed.handle}" (${parsed.profileUrl}) menggunakan Google Search jika tersedia. Jika profil belum terindeks secara luas di mesin pencari, analisis secara objektif berdasarkan identitas handle, pola penamaan, dan potensi niche tanpa mengarang angka pengikut palsu.
+2. Evaluasi kualitas akun dalam persentase (0-100%) berdasarkan 4 pilar:
+   - Kejelasan & Fokus Niche
+   - Kekuatan Hook & Retensi Penonton
+   - Potensi Distribusi Algoritma FYP
+   - Kualitas Narasi & Nilai Bagi Audiens
+3. Rancang 1 konsep konten video pendek vertical (9:16) berdurasi 16 detik (4 adegan @ 4 detik) yang SANGAT BERKUALITAS, SUBSTANSIAL, NATURAL, dan TIDAK DIBUAT-BUAT (hindari kalimat clickbait murahan seperti "Jangan skip!", "Kamu wajib tahu ini!", atau fakta palsu). Naskah harus terasa seperti micro-editorial/edukasi/insight tajam yang relevan dengan kategori akun tersebut.
+
+Kembalikan HANYA objek JSON valid (tanpa markdown) dengan struktur persis berikut:
+{
+  "niche": "Nama Kategori Niche Akun",
+  "qualityScore": 84,
+  "gradeLabel": "Potensi Tinggi",
+  "verdictSummary": "Ringkasan audit objektif 2 kalimat tentang kekuatan akun dan peluang peningkatan performa kontennya.",
+  "metrics": [
+    { "label": "Fokus Niche", "score": 86 },
+    { "label": "Daya Hook", "score": 82 },
+    { "label": "Potensi FYP", "score": 85 },
+    { "label": "Nilai Konten", "score": 83 }
+  ],
+  "content": {
+    "episodeTitle": "Judul Topik Video yang Tajam & Spesifik",
+    "whyItWorks": "Penjelasan 1-2 kalimat mengapa sudut pandang ini relevan secara psikologis dan organik untuk audiens niche tersebut.",
+    "themePalette": {
+      "bgStart": "#090D16",
+      "bgEnd": "#16213E",
+      "accentPrimary": "#25F4EE",
+      "accentSecondary": "#FE2C55"
+    },
+    "scenes": [
+      {
+        "tag": "01 • KONTEKS",
+        "headline": "Kalimat pembuka tajam maksimal 9 kata",
+        "subtext": "Penjelasan singkat padat maksimal 14 kata",
+        "narration": "Kalimat narasi suara Bahasa Indonesia natural 1 kalimat pendek."
+      },
+      {
+        "tag": "02 • INSIGHT INTI",
+        "headline": "Poin utama bernilai tinggi maksimal 9 kata",
+        "subtext": "Detail pendukung konkret maksimal 14 kata",
+        "narration": "Kalimat narasi suara Bahasa Indonesia natural 1 kalimat pendek."
+      },
+      {
+        "tag": "03 • PENERAPAN NYATA",
+        "headline": "Contoh praktis atau bukti nyata maksimal 9 kata",
+        "subtext": "Langkah spesifik yang langsung bisa dipahami maksimal 14 kata",
+        "narration": "Kalimat narasi suara Bahasa Indonesia natural 1 kalimat pendek."
+      },
+      {
+        "tag": "04 • KESIMPULAN",
+        "headline": "Intisari penutup yang berkesan maksimal 9 kata",
+        "subtext": "Ajakan diskusi organik sesuai topik maksimal 14 kata",
+        "narration": "Kalimat narasi suara Bahasa Indonesia natural 1 kalimat pendek."
+      }
+    ],
+    "caption": "Caption TikTok natural, informatif, dan memicu diskusi sehat.",
+    "hashtags": "#niche #edukasi #tiktokindonesia"
+  }
+}`;
+
+      const { text, sources } = await callGeminiAPI({ prompt, useSearch: true });
+      const parsedJson = extractJsonFromText(text);
+      return { data: parsedJson, sources };
+    }
+
+    async function generateNextAutonomousEpisode() {
+      const previousTitles = state.episodeHistory.map((ep, i) => `Ep ${i + 1}: ${ep.episodeTitle}`).join("; ");
+      const prompt = `Kamu adalah Creative Director otonom untuk akun TikTok "${state.handle}" dengan kategori niche "${state.auditData.niche}".
+Riwayat episode yang sudah dibuat sebelumnya: [${previousTitles}].
+
+Pikirkan secara mandiri topik episode lanjutan (#${state.episodeHistory.length + 1}) yang:
+- Melanjutkan atau memperdalam angle baru yang belum dibahas pada episode sebelumnya.
+- Tetap 100% relevan dengan kategori akun "${state.auditData.niche}".
+- Berkualitas tinggi, konkret, informatif, dan tidak dibuat-buat (tanpa clickbait kosong).
+
+Kembalikan HANYA objek JSON valid (tanpa markdown) dengan struktur persis berikut:
+{
+  "episodeTitle": "Judul Topik Episode Lanjutan",
+  "whyItWorks": "Alasan strategis mengapa topik lanjutan ini menjaga retensi pengikut akun.",
+  "themePalette": {
+    "bgStart": "#0B132B",
+    "bgEnd": "#1C2541",
+    "accentPrimary": "#38BDF8",
+    "accentSecondary": "#F43F5E"
+  },
+  "scenes": [
+    {
+      "tag": "01 • KONTEKS",
+      "headline": "Kalimat pembuka tajam maksimal 9 kata",
+      "subtext": "Penjelasan singkat padat maksimal 14 kata",
+      "narration": "Kalimat narasi suara Bahasa Indonesia natural 1 kalimat pendek."
+    },
+    {
+      "tag": "02 • INSIGHT INTI",
+      "headline": "Poin utama bernilai tinggi maksimal 9 kata",
+      "subtext": "Detail pendukung konkret maksimal 14 kata",
+      "narration": "Kalimat narasi suara Bahasa Indonesia natural 1 kalimat pendek."
+    },
+    {
+      "tag": "03 • PENERAPAN NYATA",
+      "headline": "Contoh praktis atau bukti nyata maksimal 9 kata",
+      "subtext": "Langkah spesifik yang langsung bisa dipahami maksimal 14 kata",
+      "narration": "Kalimat narasi suara Bahasa Indonesia natural 1 kalimat pendek."
+    },
+    {
+      "tag": "04 • KESIMPULAN",
+      "headline": "Intisari penutup yang berkesan maksimal 9 kata",
+      "subtext": "Ajakan diskusi organik sesuai topik maksimal 14 kata",
+      "narration": "Kalimat narasi suara Bahasa Indonesia natural 1 kalimat pendek."
+    }
+  ],
+  "caption": "Caption TikTok natural dan berbobot untuk episode ini.",
+  "hashtags": "#topik #kontenberkualitas #tiktokindonesia"
+}`;
+
+      const { text } = await callGeminiAPI({ prompt, useSearch: false });
+      return extractJsonFromText(text);
+    }
+
+    // =========================================================================
+    // 5. RENDER UI RESULTS
+    // =========================================================================
+    function renderAuditAndContent(auditData, contentObj, sources = []) {
+      document.getElementById("standbySection").classList.add("hidden");
+      document.getElementById("loadingSection").classList.add("hidden");
+      document.getElementById("resultsSection").classList.remove("hidden");
+
+      // Account Header & Score
+      document.getElementById("profileHandleDisplay").textContent = state.handle;
+      document.getElementById("profileNicheBadge").textContent = auditData.niche || "Kreator Konten";
+      document.getElementById("profileExternalLink").href = state.profileUrl;
+
+      const score = Math.max(0, Math.min(100, Number(auditData.qualityScore) || 80));
+      document.getElementById("scorePercentageText").textContent = `${score}%`;
+      document.getElementById("scoreGradeLabel").textContent = auditData.gradeLabel || "Skor Akun";
+      document.getElementById("auditVerdictSummary").textContent = auditData.verdictSummary || "";
+
+      const circumference = 314.16;
+      const offset = circumference - (score / 100) * circumference;
+      requestAnimationFrame(() => {
+        document.getElementById("scoreCircle").style.strokeDashoffset = offset;
+      });
+
+      // Sub-metrics
+      const metricsGrid = document.getElementById("subMetricsGrid");
+      metricsGrid.innerHTML = "";
+      (auditData.metrics || []).forEach(m => {
+        const val = Math.max(0, Math.min(100, Number(m.score) || 80));
+        metricsGrid.innerHTML += `
+          <div class="glass-subtle rounded-xl p-3">
+            <div class="flex items-center justify-between text-xs mb-1.5">
+              <span class="text-gray-400">${escapeHtml(m.label)}</span>
+              <span class="font-mono font-bold text-white">${val}%</span>
+            </div>
+            <div class="w-full h-1.5 rounded-full bg-white/10 overflow-hidden">
+              <div class="h-full bg-gradient-to-r from-tiktokCyan to-tiktokPink" style="width: ${val}%"></div>
+            </div>
+          </div>
+        `;
+      });
+
+      // Grounding Sources
+      const sourcesBox = document.getElementById("groundingSourcesBox");
+      const sourcesList = document.getElementById("groundingSourcesList");
+      if (sources && sources.length > 0) {
+        sourcesBox.classList.remove("hidden");
+        sourcesList.innerHTML = sources.slice(0, 4).map(s => `
+          <a href="${escapeHtml(s.uri)}" target="_blank" rel="noopener noreferrer"
+             class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white/5 hover:bg-white/10 text-[11px] text-tiktokCyan border border-white/10 truncate max-w-[240px]">
+            <span>↗</span>
+            <span class="truncate">${escapeHtml(s.title)}</span>
+          </a>
+        `).join("");
+      } else {
+        sourcesBox.classList.add("hidden");
+      }
+
+      // Render Active Episode
+      applyContentToStudio(contentObj);
+    }
+
+    function applyContentToStudio(contentObj) {
+      state.currentContent = contentObj;
+      const epNumber = state.episodeHistory.length;
+
+      document.getElementById("episodeCounterBadge").textContent = `Episode #${epNumber}`;
+      document.getElementById("contentConceptTitle").textContent = contentObj.episodeTitle || "";
+      document.getElementById("contentWhyItWorks").textContent = contentObj.whyItWorks || "";
+      document.getElementById("tiktokCaptionText").textContent = contentObj.caption || "";
+      document.getElementById("tiktokHashtagsText").textContent = contentObj.hashtags || "";
+
+      const scenesList = document.getElementById("scenesScriptList");
+      scenesList.innerHTML = "";
+      (contentObj.scenes || []).forEach(sc => {
+        scenesList.innerHTML += `
+          <div class="glass-subtle rounded-xl p-3 space-y-1">
+            <span class="text-[10px] font-mono text-tiktokCyan">${escapeHtml(sc.tag)}</span>
+            <p class="text-xs font-bold text-white leading-snug">${escapeHtml(sc.headline)}</p>
+            <p class="text-[11px] text-gray-400 leading-snug">${escapeHtml(sc.subtext)}</p>
+          </div>
+        `;
+      });
+
+      renderEpisodeHistoryList();
+      startVideoPlayback(true);
+    }
+
+    function renderEpisodeHistoryList() {
+      const list = document.getElementById("episodeHistoryList");
+      list.innerHTML = "";
+      state.episodeHistory.forEach((ep, idx) => {
+        const isCurrent = ep === state.currentContent;
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = `w-full text-left p-3 rounded-xl border transition flex items-center justify-between gap-3 ${
+          isCurrent
+            ? "bg-tiktokCyan/10 border-tiktokCyan/40 text-white"
+            : "bg-white/5 border-white/10 text-gray-300 hover:bg-white/10"
+        }`;
+        btn.innerHTML = `
+          <div class="min-w-0">
+            <span class="text-[10px] font-mono ${isCurrent ? "text-tiktokCyan" : "text-gray-400"}">EPISODE #${idx + 1}</span>
+            <p class="text-xs font-semibold truncate">${escapeHtml(ep.episodeTitle)}</p>
+          </div>
+          <span class="text-[11px] font-mono shrink-0 ${isCurrent ? "text-tiktokCyan" : "text-gray-400"}">
+            ${isCurrent ? "● Aktif" : "Putar"}
+          </span>
+        `;
+        btn.addEventListener("click", () => {
+          applyContentToStudio(ep);
+        });
+        list.appendChild(btn);
+      });
+    }
+
+    function escapeHtml(str) {
+      return String(str || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    // =========================================================================
+    // 6. HTML5 CANVAS 9:16 MOTION GRAPHICS VIDEO ENGINE & WEB AUDIO
+    // =========================================================================
+    const canvas = document.getElementById("videoCanvas");
+    const ctx = canvas.getContext("2d");
+
+    // Subtle deterministic particles for ambient visual depth
+    const particles = Array.from({ length: 28 }, (_, i) => ({
+      x: ((i * 197) % 720),
+      y: ((i * 313) % 1280),
+      r: 2 + (i % 4),
+      speedY: 0.35 + (i % 5) * 0.12,
+      alpha: 0.12 + (i % 4) * 0.06
+    }));
+
+    function wrapCanvasText(context, text, maxWidth) {
+      const words = String(text || "").split(/\s+/);
+      const lines = [];
+      let currentLine = "";
+      for (const word of words) {
+        const testLine = currentLine ? `${currentLine} ${word}` : word;
+        if (context.measureText(testLine).width > maxWidth && currentLine) {
+          lines.push(currentLine);
+          currentLine = word;
+        } else {
+          currentLine = testLine;
+        }
+      }
+      if (currentLine) lines.push(currentLine);
+      return lines;
+    }
+
+    function renderVideoFrame(elapsedMs) {
+      if (!state.currentContent) return;
+      const content = state.currentContent;
+      const scenes = content.scenes || [];
+      if (scenes.length === 0) return;
+
+      const sceneDuration = state.totalDurationMs / scenes.length;
+      const clampedMs = elapsedMs % state.totalDurationMs;
+      const sceneIndex = Math.min(scenes.length - 1, Math.floor(clampedMs / sceneDuration));
+      const sceneLocalMs = clampedMs - sceneIndex * sceneDuration;
+      const sceneProgress = Math.min(1, Math.max(0, sceneLocalMs / sceneDuration));
+      const scene = scenes[sceneIndex];
+
+      // Trigger Indonesian voice narration on scene transition
+      if (state.isPlaying && !state.isRecordingMp4 && state.lastSpokenScene !== sceneIndex) {
+        state.lastSpokenScene = sceneIndex;
+        speakNarration(scene.narration);
+      }
+
+      const palette = content.themePalette || {
+        bgStart: "#090D16",
+        bgEnd: "#16213E",
+        accentPrimary: "#25F4EE",
+        accentSecondary: "#FE2C55"
+      };
+
+      const W = canvas.width;  // 720
+      const H = canvas.height; // 1280
+
+      // 1. Background Gradient
+      const bgGrad = ctx.createLinearGradient(0, 0, W, H);
+      bgGrad.addColorStop(0, palette.bgStart || "#090D16");
+      bgGrad.addColorStop(1, palette.bgEnd || "#16213E");
+      ctx.fillStyle = bgGrad;
+      ctx.fillRect(0, 0, W, H);
+
+      // 2. Ambient Glow Orbs
+      const pulse = Math.sin(elapsedMs * 0.002) * 35;
+      const orb1 = ctx.createRadialGradient(160, 320 + pulse, 10, 160, 320 + pulse, 340);
+      orb1.addColorStop(0, hexToRgba(palette.accentPrimary || "#25F4EE", 0.16));
+      orb1.addColorStop(1, "rgba(0,0,0,0)");
+      ctx.fillStyle = orb1;
+      ctx.fillRect(0, 0, W, H);
+
+      const orb2 = ctx.createRadialGradient(560, 940 - pulse, 10, 560, 940 - pulse, 360);
+      orb2.addColorStop(0, hexToRgba(palette.accentSecondary || "#FE2C55", 0.16));
+      orb2.addColorStop(1, "rgba(0,0,0,0)");
+      ctx.fillStyle = orb2;
+      ctx.fillRect(0, 0, W, H);
+
+      // 3. Subtle Floating Particles
+      for (const p of particles) {
+        const py = (p.y - elapsedMs * 0.03 * p.speedY) % H;
+        const finalY = py < 0 ? py + H : py;
+        ctx.beginPath();
+        ctx.arc(p.x, finalY, p.r, 0, Math.PI * 2);
+        ctx.fillStyle = `rgba(255,255,255,${p.alpha})`;
+        ctx.fill();
+      }
+
+      // 4. Top Story Progress Bars (TikTok / Reels Style)
+      const barTop = 44;
+      const barGap = 10;
+      const barSideMargin = 36;
+      const totalBarWidth = W - barSideMargin * 2 - barGap * (scenes.length - 1);
+      const singleBarWidth = totalBarWidth / scenes.length;
+
+      for (let i = 0; i < scenes.length; i++) {
+        const bx = barSideMargin + i * (singleBarWidth + barGap);
+        ctx.fillStyle = "rgba(255,255,255,0.18)";
+        roundRect(ctx, bx, barTop, singleBarWidth, 6, 3, true);
+
+        let fillRatio = 0;
+        if (i < sceneIndex) fillRatio = 1;
+        else if (i === sceneIndex) fillRatio = sceneProgress;
+
+        if (fillRatio > 0) {
+          ctx.fillStyle = palette.accentPrimary || "#25F4EE";
+          roundRect(ctx, bx, barTop, singleBarWidth * fillRatio, 6, 3, true);
+        }
+      }
+
+      // 5. Creator Header & Niche Pill
+      ctx.font = "600 24px 'Plus Jakarta Sans', sans-serif";
+      ctx.fillStyle = "rgba(255,255,255,0.9)";
+      ctx.textAlign = "left";
+      ctx.fillText(state.handle || "@creator", 40, 102);
+
+      ctx.font = "500 20px 'JetBrains Mono', monospace";
+      ctx.fillStyle = palette.accentPrimary || "#25F4EE";
+      ctx.fillText((state.auditData?.niche || "CREATOR").toUpperCase(), 40, 134);
+
+      // 6. Central Editorial Card Frame
+      const cardX = 44;
+      const cardY = 230;
+      const cardW = W - 88;
+      const cardH = 740;
+
+      ctx.fillStyle = "rgba(10, 14, 26, 0.65)";
+      roundRect(ctx, cardX, cardY, cardW, cardH, 32, true);
+      ctx.strokeStyle = "rgba(255,255,255,0.12)";
+      ctx.lineWidth = 2;
+      roundRect(ctx, cardX, cardY, cardW, cardH, 32, false, true);
+
+      // Scene Tag Pill
+      const slideUp = Math.max(0, (1 - Math.min(1, sceneLocalMs / 350)) * 24);
+      const fadeAlpha = Math.min(1, sceneLocalMs / 300);
+
+      ctx.save();
+      ctx.globalAlpha = fadeAlpha;
+
+      ctx.fillStyle = hexToRgba(palette.accentSecondary || "#FE2C55", 0.22);
+      roundRect(ctx, cardX + 42, cardY + 52 + slideUp, 250, 42, 12, true);
+      ctx.font = "700 20px 'JetBrains Mono', monospace";
+      ctx.fillStyle = "#FFFFFF";
+      ctx.fillText(scene.tag || `0${sceneIndex + 1} • POIN`, cardX + 60, cardY + 80 + slideUp);
+
+      // Kinetic Headline
+      ctx.font = "800 50px 'Plus Jakarta Sans', sans-serif";
+      ctx.fillStyle = "#FFFFFF";
+      const headlineLines = wrapCanvasText(ctx, scene.headline, cardW - 84);
+      let cursorY = cardY + 170 + slideUp;
+      for (const line of headlineLines) {
+        ctx.fillText(line, cardX + 42, cursorY);
+        cursorY += 64;
+      }
+
+      // Accent Divider Line
+      cursorY += 14;
+      const lineGrad = ctx.createLinearGradient(cardX + 42, cursorY, cardX + 240, cursorY);
+      lineGrad.addColorStop(0, palette.accentPrimary || "#25F4EE");
+      lineGrad.addColorStop(1, palette.accentSecondary || "#FE2C55");
+      ctx.fillStyle = lineGrad;
+      roundRect(ctx, cardX + 42, cursorY, 180, 6, 3, true);
+
+      // Subtext Body
+      cursorY += 54;
+      ctx.font = "500 32px 'Plus Jakarta Sans', sans-serif";
+      ctx.fillStyle = "rgba(229, 231, 235, 0.92)";
+      const subLines = wrapCanvasText(ctx, scene.subtext, cardW - 84);
+      for (const line of subLines) {
+        ctx.fillText(line, cardX + 42, cursorY);
+        cursorY += 46;
+      }
+
+      ctx.restore();
+
+      // 7. Bottom Audio Waveform Visualizer & Watermark
+      const waveBaseY = 1095;
+      const barCount = 24;
+      const waveWidth = 360;
+      const startWaveX = (W - waveWidth) / 2;
+      for (let i = 0; i < barCount; i++) {
+        const amp = state.isPlaying
+          ? 10 + Math.abs(Math.sin(elapsedMs * 0.008 + i * 0.55)) * 34
+          : 8;
+        const wx = startWaveX + i * (waveWidth / barCount);
+        ctx.fillStyle = i % 2 === 0
+          ? hexToRgba(palette.accentPrimary || "#25F4EE", 0.75)
+          : hexToRgba(palette.accentSecondary || "#FE2C55", 0.75);
+        roundRect(ctx, wx, waveBaseY - amp / 2, 7, amp, 3.5, true);
+      }
+
+      ctx.font = "600 22px 'Plus Jakarta Sans', sans-serif";
+      ctx.fillStyle = "rgba(255,255,255,0.65)";
+      ctx.textAlign = "center";
+      ctx.fillText(`${content.episodeTitle || ""} • ${state.handle}`, W / 2, 1185);
+      ctx.textAlign = "left";
+    }
+
+    function roundRect(ctx, x, y, width, height, radius, fill, stroke) {
+      ctx.beginPath();
+      ctx.moveTo(x + radius, y);
+      ctx.lineTo(x + width - radius, y);
+      ctx.quadraticCurveTo(x + width, y, x + width, y + radius);
+      ctx.lineTo(x + width, y + height - radius);
+      ctx.quadraticCurveTo(x + width, y + height, x + width - radius, y + height);
+      ctx.lineTo(x + radius, y + height);
+      ctx.quadraticCurveTo(x, y + height, x, y + height - radius);
+      ctx.lineTo(x, y + radius);
+      ctx.quadraticCurveTo(x, y, x + radius, y);
+      ctx.closePath();
+      if (fill) ctx.fill();
+      if (stroke) ctx.stroke();
+    }
+
+    function hexToRgba(hex, alpha) {
+      const clean = String(hex).replace("#", "");
+      if (clean.length !== 6) return `rgba(37,244,238,${alpha})`;
+      const r = parseInt(clean.substring(0, 2), 16);
+      const g = parseInt(clean.substring(2, 4), 16);
+      const b = parseInt(clean.substring(4, 6), 16);
+      return `rgba(${r},${g},${b},${alpha})`;
+    }
+
+    // =========================================================================
+    // 7. PLAYBACK LOOP & AUDIO SYNTHESIZER / SPEECH
+    // =========================================================================
+    function startAmbientAudio() {
+      if (!state.audioEnabled) return;
+      try {
+        if (!state.audioCtx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          state.audioCtx = new AudioCtx();
+        }
+        if (state.audioCtx.state === "suspended") {
+          state.audioCtx.resume();
+        }
+        stopAmbientAudio();
+
+        // Warm low-volume harmonic chord pad (Cmaj9 ambient)
+        const freqs = [130.81, 196.00, 246.94, 293.66];
+        const masterGain = state.audioCtx.createGain();
+        masterGain.gain.value = 0.035;
+        masterGain.connect(state.audioCtx.destination);
+
+        state.ambientOscs = freqs.map(f => {
+          const osc = state.audioCtx.createOscillator();
+          osc.type = "sine";
+          osc.frequency.value = f;
+          osc.connect(masterGain);
+          osc.start();
+          return osc;
+        });
+        state.masterGain = masterGain;
+      } catch (e) {
+        // Ignore if autoplay blocked until user gesture
+      }
+    }
+
+    function stopAmbientAudio() {
+      if (state.ambientOscs && state.ambientOscs.length > 0) {
+        state.ambientOscs.forEach(osc => {
+          try { osc.stop(); osc.disconnect(); } catch (e) {}
+        });
+        state.ambientOscs = [];
+      }
+    }
+
+    function speakNarration(text) {
+      if (!state.audioEnabled || !("speechSynthesis" in window) || !text) return;
+      try {
+        window.speechSynthesis.cancel();
+        const utter = new SpeechSynthesisUtterance(text);
+        utter.lang = "id-ID";
+        utter.rate = 1.04;
+        utter.pitch = 1.0;
+        window.speechSynthesis.speak(utter);
+      } catch (e) {}
+    }
+
+    function startVideoPlayback(reset = false) {
+      if (state.animationFrameId) cancelAnimationFrame(state.animationFrameId);
+      if (reset) {
+        state.pausedAt = 0;
+        state.lastSpokenScene = -1;
+      }
+      state.isPlaying = true;
+      state.startTime = performance.now() - state.pausedAt;
+      updatePlayPauseUI();
+      startAmbientAudio();
+
+      function tick(now) {
+        if (!state.isPlaying) return;
+        const elapsed = now - state.startTime;
+        renderVideoFrame(elapsed);
+        state.animationFrameId = requestAnimationFrame(tick);
+      }
+      state.animationFrameId = requestAnimationFrame(tick);
+    }
+
+    function pauseVideoPlayback() {
+      if (!state.isPlaying) return;
+      state.isPlaying = false;
+      state.pausedAt = (performance.now() - state.startTime) % state.totalDurationMs;
+      if (state.animationFrameId) cancelAnimationFrame(state.animationFrameId);
+      stopAmbientAudio();
+      if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+      updatePlayPauseUI();
+    }
+
+    function updatePlayPauseUI() {
+      document.getElementById("playPauseIcon").textContent = state.isPlaying ? "⏸" : "▶";
+      document.getElementById("playPauseLabel").textContent = state.isPlaying ? "Jeda Video" : "Putar Video";
+    }
+
+    // =========================================================================
+    // 8. EXPORT STANDALONE HTML VIDEO & CONVERT TO MP4
+    // =========================================================================
+    function downloadStandaloneHtmlVideo() {
+      if (!state.currentContent) return;
+      const payloadJson = JSON.stringify({
+        handle: state.handle,
+        niche: state.auditData?.niche || "CREATOR",
+        content: state.currentContent
+      });
+
+      const standaloneHtml = `<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>${escapeHtml(state.currentContent.episodeTitle)} — ${escapeHtml(state.handle)}</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: #05070D;
+      color: #fff;
+      font-family: system-ui, -apple-system, sans-serif;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      padding: 16px;
+    }
+    canvas {
+      width: min(360px, 92vw);
+      aspect-ratio: 9 / 16;
+      border-radius: 20px;
+      box-shadow: 0 20px 50px rgba(0,0,0,0.7);
+      border: 1px solid rgba(255,255,255,0.14);
+    }
+    .bar { display: flex; gap: 10px; }
+    button {
+      background: #1F2937;
+      color: #fff;
+      border: 1px solid rgba(255,255,255,0.15);
+      padding: 8px 16px;
+      border-radius: 10px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    button:hover { background: #374151; }
+  </style>
+</head>
+<body>
+  <canvas id="c" width="720" height="1280"></canvas>
+  <div class="bar">
+    <button onclick="startTime = performance.now()">↺ Ulangi Video</button>
+    <button onclick="togglePlay()">⏯ Play / Pause</button>
+  </div>
+  <script>
+    const DATA = ${payloadJson};
+    const canvas = document.getElementById('c');
+    const ctx = canvas.getContext('2d');
+    const totalMs = 16000;
+    let playing = true;
+    let startTime = performance.now();
+    let pausedElapsed = 0;
+
+    function togglePlay() {
+      if (playing) {
+        playing = false;
+        pausedElapsed = (performance.now() - startTime) % totalMs;
+      } else {
+        playing = true;
+        startTime = performance.now() - pausedElapsed;
+        requestAnimationFrame(loop);
+      }
+    }
+
+    function wrapText(ctx, text, maxW) {
+      const words = String(text || '').split(/\s+/);
+      const lines = [];
+      let line = '';
+      for (const w of words) {
+        const test = line ? line + ' ' + w : w;
+        if (ctx.measureText(test).width > maxW && line) { lines.push(line); line = w; }
+        else line = test;
+      }
+      if (line) lines.push(line);
+      return lines;
+    }
+
+    function rRect(ctx, x, y, w, h, r) {
+      ctx.beginPath();
+      ctx.roundRect(x, y, w, h, r);
+      ctx.fill();
+    }
+
+    function loop(now) {
+      if (!playing) return;
+      const elapsed = (now - startTime) % totalMs;
+      const scenes = DATA.content.scenes;
+      const scDur = totalMs / scenes.length;
+      const idx = Math.min(scenes.length - 1, Math.floor(elapsed / scDur));
+      const prog = (elapsed - idx * scDur) / scDur;
+      const sc = scenes[idx];
+      const pal = DATA.content.themePalette || {};
+
+      const g = ctx.createLinearGradient(0, 0, 720, 1280);
+      g.addColorStop(0, pal.bgStart || '#090D16');
+      g.addColorStop(1, pal.bgEnd || '#16213E');
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, 720, 1280);
+
+      const barW = (720 - 72 - 10 * (scenes.length - 1)) / scenes.length;
+      for (let i = 0; i < scenes.length; i++) {
+        ctx.fillStyle = 'rgba(255,255,255,0.2)';
+        rRect(ctx, 36 + i * (barW + 10), 44, barW, 6, 3);
+        const f = i < idx ? 1 : (i === idx ? prog : 0);
+        if (f > 0) {
+          ctx.fillStyle = pal.accentPrimary || '#25F4EE';
+          rRect(ctx, 36 + i * (barW + 10), 44, barW * f, 6, 3);
+        }
+      }
+
+      ctx.fillStyle = '#fff';
+      ctx.font = '700 24px system-ui';
+      ctx.fillText(DATA.handle, 40, 102);
+      ctx.fillStyle = pal.accentPrimary || '#25F4EE';
+      ctx.font = '600 19px monospace';
+      ctx.fillText(DATA.niche.toUpperCase(), 40, 134);
+
+      ctx.fillStyle = 'rgba(10,14,26,0.68)';
+      rRect(ctx, 44, 230, 632, 740, 32);
+
+      ctx.fillStyle = pal.accentSecondary || '#FE2C55';
+      ctx.font = '700 20px monospace';
+      ctx.fillText(sc.tag, 86, 305);
+
+      ctx.fillStyle = '#fff';
+      ctx.font = '800 48px system-ui';
+      let y = 395;
+      for (const l of wrapText(ctx, sc.headline, 548)) { ctx.fillText(l, 86, y); y += 62; }
+
+      y += 30;
+      ctx.fillStyle = 'rgba(229,231,235,0.92)';
+      ctx.font = '500 32px system-ui';
+      for (const l of wrapText(ctx, sc.subtext, 548)) { ctx.fillText(l, 86, y); y += 46; }
+
+      requestAnimationFrame(loop);
+    }
+    requestAnimationFrame(loop);
+  <\/script>
+</body>
+</html>`;
+
+      const safeHandle = state.handle.replace(/[^a-zA-Z0-9_-]/g, "");
+      const epNum = state.episodeHistory.length;
+      triggerDownload(new Blob([standaloneHtml], { type: "text/html;charset=utf-8" }), `video-tiktok-${safeHandle}-ep${epNum}.html`);
+    }
+
+    async function convertHtmlCanvasToMp4() {
+      if (!state.currentContent || state.isRecordingMp4) return;
+      state.isRecordingMp4 = true;
+
+      const btn = document.getElementById("convertMp4Btn");
+      const progressBox = document.getElementById("mp4ProgressBox");
+      const progressBar = document.getElementById("mp4ProgressBar");
+      const percentText = document.getElementById("mp4PercentText");
+      const statusText = document.getElementById("mp4StatusText");
+
+      btn.disabled = true;
+      progressBox.classList.remove("hidden");
+      progressBar.style.width = "0%";
+      percentText.textContent = "0%";
+      statusText.textContent = "Menyiapkan encoder MP4 (720×1280 30fps)...";
+
+      // Pause interactive loop & speech so recording is clean
+      pauseVideoPlayback();
+
+      try {
+        const stream = canvas.captureStream(30);
+
+        // Attach synthesized ambient audio track to stream if AudioContext is available
+        try {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          const recAudioCtx = new AudioCtx();
+          const dest = recAudioCtx.createMediaStreamDestination();
+          const gain = recAudioCtx.createGain();
+          gain.gain.value = 0.04;
+          gain.connect(dest);
+
+          const oscs = [130.81, 196.00, 246.94].map(freq => {
+            const o = recAudioCtx.createOscillator();
+            o.type = "sine";
+            o.frequency.value = freq;
+            o.connect(gain);
+            o.start();
+            return o;
+          });
+
+          dest.stream.getAudioTracks().forEach(track => stream.addTrack(track));
+          state._recCleanup = () => {
+            oscs.forEach(o => { try { o.stop(); } catch (e) {} });
+            try { recAudioCtx.close(); } catch (e) {}
+          };
+        } catch (e) {
+          state._recCleanup = () => {};
+        }
+
+        const mimeCandidates = [
+          "video/mp4;codecs=avc1,mp4a.40.2",
+          "video/mp4;codecs=avc1",
+          "video/mp4",
+          "video/webm;codecs=vp9",
+          "video/webm"
+        ];
+        const selectedMime = mimeCandidates.find(m => MediaRecorder.isTypeSupported(m)) || "";
+        const recorder = selectedMime
+          ? new MediaRecorder(stream, { mimeType: selectedMime, videoBitsPerSecond: 4500000 })
+          : new MediaRecorder(stream);
+
+        const chunks = [];
+        recorder.ondataavailable = e => {
+          if (e.data && e.data.size > 0) chunks.push(e.data);
+        };
+
+        const recordingDone = new Promise(resolve => {
+          recorder.onstop = () => resolve();
+        });
+
+        recorder.start(200);
+        const recStart = performance.now();
+        const duration = state.totalDurationMs;
+
+        await new Promise(resolve => {
+          function renderRecFrame(now) {
+            const elapsed = now - recStart;
+            const pct = Math.min(100, Math.round((elapsed / duration) * 100));
+            progressBar.style.width = `${pct}%`;
+            percentText.textContent = `${pct}%`;
+            statusText.textContent = `Merender video MP4 (${(elapsed / 1000).toFixed(1)}s / ${(duration / 1000).toFixed(0)}s)...`;
+
+            renderVideoFrame(Math.min(elapsed, duration - 1));
+
+            if (elapsed < duration) {
+              requestAnimationFrame(renderRecFrame);
+            } else {
+              resolve();
+            }
+          }
+          requestAnimationFrame(renderRecFrame);
+        });
+
+        recorder.stop();
+        await recordingDone;
+        if (state._recCleanup) state._recCleanup();
+
+        const blob = new Blob(chunks, { type: "video/mp4" });
+        const safeHandle = state.handle.replace(/[^a-zA-Z0-9_-]/g, "");
+        const epNum = state.episodeHistory.length;
+        triggerDownload(blob, `tiktok-${safeHandle}-ep${epNum}.mp4`);
+
+        statusText.textContent = "Selesai! File .mp4 berhasil diunduh dan siap diunggah ke TikTok.";
+        progressBar.style.width = "100%";
+        percentText.textContent = "100%";
+      } catch (err) {
+        statusText.textContent = `Gagal merender MP4: ${err.message}`;
+      } finally {
+        state.isRecordingMp4 = false;
+        btn.disabled = false;
+        startVideoPlayback(true);
+      }
+    }
+
+    function triggerDownload(blob, filename) {
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(url), 5000);
+    }
+
+    // =========================================================================
+    // 9. EVENT LISTENERS
+    // =========================================================================
+    document.getElementById("auditForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const raw = document.getElementById("tiktokUrlInput").value;
+      const parsed = parseTikTokInput(raw);
+      const errorAlert = document.getElementById("errorAlert");
+      const errorText = document.getElementById("errorText");
+
+      errorAlert.classList.add("hidden");
+
+      if (!parsed) {
+        errorText.textContent = "Masukkan link profil TikTok atau username yang valid (contoh: https://www.tiktok.com/@username).";
+        errorAlert.classList.remove("hidden");
+        return;
+      }
+
+      state.handle = parsed.handle;
+      state.profileUrl = parsed.profileUrl;
+      state.episodeHistory = [];
+
+      pauseVideoPlayback();
+      document.getElementById("standbySection").classList.add("hidden");
+      document.getElementById("resultsSection").classList.add("hidden");
+      document.getElementById("loadingSection").classList.remove("hidden");
+      document.getElementById("loadingTitle").textContent = `Menganalisis Akun ${parsed.handle}...`;
+      document.getElementById("loadingSubtitle").textContent = "Menghitung persentase kualitas akun dan merancang video HTML5 9:16.";
+      document.getElementById("analyzeBtn").disabled = true;
+
+      try {
+        const { data, sources } = await analyzeAccountAndCreateFirstVideo(parsed);
+        state.auditData = data;
+        state.groundingSources = sources;
+        state.episodeHistory.push(data.content);
+        renderAuditAndContent(data, data.content, sources);
+      } catch (err) {
+        document.getElementById("loadingSection").classList.add("hidden");
+        document.getElementById("standbySection").classList.remove("hidden");
+        errorText.textContent = `${err.message}. Jika dijalankan di GitHub Pages, pastikan Gemini API Key sudah diisi pada tombol Pengaturan API.`;
+        errorAlert.classList.remove("hidden");
+      } finally {
+        document.getElementById("analyzeBtn").disabled = false;
+      }
+    });
+
+    document.getElementById("nextEpisodeBtn").addEventListener("click", async () => {
+      if (!state.auditData) return;
+      const btn = document.getElementById("nextEpisodeBtn");
+      const errorAlert = document.getElementById("errorAlert");
+      const errorText = document.getElementById("errorText");
+      errorAlert.classList.add("hidden");
+
+      btn.disabled = true;
+      const originalHtml = btn.innerHTML;
+      btn.innerHTML = `<span class="animate-spin inline-block">⏳</span> <span>AI Merancang Episode #${state.episodeHistory.length + 1}...</span>`;
+
+      try {
+        const nextContent = await generateNextAutonomousEpisode();
+        state.episodeHistory.push(nextContent);
+        applyContentToStudio(nextContent);
+      } catch (err) {
+        errorText.textContent = `Gagal membuat konten lanjutan: ${err.message}`;
+        errorAlert.classList.remove("hidden");
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = originalHtml;
+      }
+    });
+
+    document.getElementById("playPauseBtn").addEventListener("click", () => {
+      if (state.isPlaying) pauseVideoPlayback();
+      else startVideoPlayback(false);
+    });
+
+    document.getElementById("replayBtn").addEventListener("click", () => {
+      startVideoPlayback(true);
+    });
+
+    document.getElementById("voiceToggleBtn").addEventListener("click", (e) => {
+      state.audioEnabled = !state.audioEnabled;
+      e.currentTarget.textContent = state.audioEnabled ? "🔊 Audio On" : "🔇 Audio Off";
+      if (!state.audioEnabled) {
+        stopAmbientAudio();
+        if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+      } else if (state.isPlaying) {
+        startAmbientAudio();
+      }
+    });
+
+    document.getElementById("copyCaptionBtn").addEventListener("click", (e) => {
+      if (!state.currentContent) return;
+      const fullText = `${state.currentContent.caption}
+
+${state.currentContent.hashtags}`;
+      navigator.clipboard.writeText(fullText);
+      const btn = e.currentTarget;
+      btn.textContent = "✓ Tersalin!";
+      setTimeout(() => (btn.textContent = "Salin Caption"), 2000);
+    });
+
+    document.getElementById("downloadHtmlVideoBtn").addEventListener("click", downloadStandaloneHtmlVideo);
+    document.getElementById("convertMp4Btn").addEventListener("click", convertHtmlCanvasToMp4);
+
+    // API Modal Controls
+    const apiModal = document.getElementById("apiModal");
+    const apiInput = document.getElementById("geminiApiKeyInput");
+
+    function openApiModal() {
+      apiInput.value = localStorage.getItem(STORAGE_KEY) || "";
+      apiModal.classList.remove("hidden");
+    }
+
+    document.getElementById("openApiModalBtn").addEventListener("click", openApiModal);
+    document.getElementById("openApiFromErrorBtn").addEventListener("click", openApiModal);
+    document.getElementById("closeApiModalBtn").addEventListener("click", () => apiModal.classList.add("hidden"));
+
+    document.getElementById("saveApiKeyBtn").addEventListener("click", () => {
+      const val = apiInput.value.trim();
+      if (val) localStorage.setItem(STORAGE_KEY, val);
+      else localStorage.removeItem(STORAGE_KEY);
+      updateConnectionBadge();
+      apiModal.classList.add("hidden");
+    });
+
+    document.getElementById("clearApiKeyBtn").addEventListener("click", () => {
+      localStorage.removeItem(STORAGE_KEY);
+      apiInput.value = "";
+      updateConnectionBadge();
+      apiModal.classList.add("hidden");
+    });
+
+    // Initialize badge on load (Zero demo data loaded)
+    updateConnectionBadge();
+  </script>
+</body>
+</html>
