@@ -110,10 +110,11 @@
       </div>
 
       <div class="flex items-center gap-2 sm:gap-3">
-        <!-- Model Selector -->
-        <select id="modelSelect" title="Pilih Model Gemini" class="bg-gray-900/90 border border-white/15 text-xs text-gray-200 rounded-lg px-2.5 py-2 focus:outline-none focus:border-tiktokCyan">
-          <option value="gemini-2.5-flash">Gemini 2.5 Flash (Cepat & Search)</option>
-          <option value="gemini-2.5-pro">Gemini 2.5 Pro (Analisis Mendalam)</option>
+        <!-- Model Selector (Updated to supported Gemini 3.5 / 3.x models) -->
+        <select id="modelSelect" title="Pilih Model Gemini" class="bg-gray-900/90 border border-white/15 text-xs text-gray-200 rounded-lg px-2.5 py-2 focus:outline-none focus:border-tiktokCyan max-w-[175px] sm:max-w-none">
+          <option value="gemini-3.5-flash-lite">Gemini 3.5 Flash-Lite (Direkomendasikan)</option>
+          <option value="gemini-3.5-flash">Gemini 3.5 Flash</option>
+          <option value="gemini-3.5-pro">Gemini 3.5 Pro</option>
         </select>
 
         <!-- Gemini Connection Status Badge -->
@@ -444,11 +445,11 @@
         <button id="closeApiModalBtn" type="button" class="text-gray-400 hover:text-white text-lg leading-none">&times;</button>
       </div>
       <p class="text-xs text-gray-300 leading-relaxed">
-        Saat dijalankan di lingkungan Google Gemini, koneksi sudah aktif secara otomatis. Jika Anda menjalankan file <code class="text-tiktokCyan">index.html</code> ini secara mandiri di <strong>GitHub Pages</strong>, masukkan Gemini API Key Anda di bawah ini (tersimpan aman di browser Anda).
+        Saat dijalankan di lingkungan Google Gemini, koneksi sudah aktif secara otomatis. Jika Anda menjalankan file <code class="text-tiktokCyan">index.html</code> ini secara mandiri di <strong>GitHub Pages</strong>, masukkan Gemini API Key Anda (<code class="text-tiktokCyan">AQ....</code> atau <code class="text-tiktokCyan">AIzaSy...</code>) di bawah ini.
       </p>
       <div class="space-y-2">
-        <label for="geminiApiKeyInput" class="block text-xs font-medium text-gray-300">Gemini API Key (Opsional di Gemini, Wajib di GitHub Pages)</label>
-        <input id="geminiApiKeyInput" type="password" placeholder="AIzaSy..." class="w-full px-3.5 py-2.5 rounded-xl bg-gray-950 border border-white/15 text-sm text-white focus:outline-none focus:border-tiktokCyan" />
+        <label for="geminiApiKeyInput" class="block text-xs font-medium text-gray-300">Gemini API Key / Auth Key</label>
+        <input id="geminiApiKeyInput" type="password" placeholder="AQ.... atau AIzaSy..." class="w-full px-3.5 py-2.5 rounded-xl bg-gray-950 border border-white/15 text-sm text-white focus:outline-none focus:border-tiktokCyan" />
       </div>
       <div class="flex items-center justify-between pt-2 gap-2">
         <a href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener noreferrer" class="text-xs text-tiktokCyan hover:underline">
@@ -538,53 +539,76 @@
     }
 
     // =========================================================================
-    // 3. GEMINI API CLIENT (WITH GOOGLE SEARCH GROUNDING & RETRY)
+    // 3. GEMINI API CLIENT (SUPPORTS GEMINI 3.5 MODELS & SEARCH GROUNDING)
     // =========================================================================
     async function callGeminiAPI({ prompt, useSearch = true }) {
-      const model = document.getElementById("modelSelect").value || "gemini-2.5-flash";
+      const selectedModel = document.getElementById("modelSelect").value || "gemini-3.5-flash-lite";
       const apiKey = getEffectiveApiKey();
-      const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`;
 
-      const payload = {
-        contents: [{ parts: [{ text: prompt }] }],
-        generationConfig: {
-          temperature: 0.7
-        }
-      };
+      // Fallback chain if a selected model isn't enabled on the user's tier
+      const modelCandidates = [
+        selectedModel,
+        "gemini-3.5-flash-lite",
+        "gemini-3.5-flash"
+      ].filter((v, i, arr) => arr.indexOf(v) === i);
 
-      if (useSearch) {
-        payload.tools = [{ googleSearch: {} }];
-      }
-
-      const delays = [1000, 2000, 4000];
       let lastError = null;
 
-      for (let attempt = 0; attempt <= delays.length; attempt++) {
-        try {
-          const res = await fetch(endpoint, {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify(payload)
-          });
+      for (const model of modelCandidates) {
+        const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`;
 
-          const data = await res.json();
-          if (!res.ok) {
-            const msg = data?.error?.message || `HTTP ${res.status}`;
-            throw new Error(msg);
+        const headers = { "Content-Type": "application/json" };
+        if (apiKey) {
+          headers["x-goog-api-key"] = apiKey;
+        }
+
+        const payload = {
+          contents: [{ parts: [{ text: prompt }] }],
+          generationConfig: {
+            temperature: 0.7
           }
+        };
 
-          const candidate = data?.candidates?.[0];
-          const text = candidate?.content?.parts?.map(p => p.text || "").join("") || "";
-          const chunks = candidate?.groundingMetadata?.groundingChunks || [];
-          const sources = chunks
-            .filter(c => c.web && c.web.uri)
-            .map(c => ({ title: c.web.title || c.web.uri, uri: c.web.uri }));
+        if (useSearch) {
+          payload.tools = [{ googleSearch: {} }];
+        }
 
-          return { text, sources };
-        } catch (err) {
-          lastError = err;
-          if (attempt < delays.length) {
-            await new Promise(r => setTimeout(r, delays[attempt]));
+        const delays = [800, 1600];
+        for (let attempt = 0; attempt <= delays.length; attempt++) {
+          try {
+            const res = await fetch(endpoint, {
+              method: "POST",
+              headers,
+              body: JSON.stringify(payload)
+            });
+
+            const data = await res.json();
+            if (!res.ok) {
+              const msg = data?.error?.message || `HTTP ${res.status}`;
+              // If search tool is unsupported on specific model/key, retry without search immediately
+              if (useSearch && /google_search|googleSearch|tool/i.test(msg)) {
+                return await callGeminiAPI({ prompt, useSearch: false });
+              }
+              throw new Error(msg);
+            }
+
+            const candidate = data?.candidates?.[0];
+            const text = candidate?.content?.parts?.map(p => p.text || "").join("") || "";
+            const chunks = candidate?.groundingMetadata?.groundingChunks || [];
+            const sources = chunks
+              .filter(c => c.web && c.web.uri)
+              .map(c => ({ title: c.web.title || c.web.uri, uri: c.web.uri }));
+
+            return { text, sources };
+          } catch (err) {
+            lastError = err;
+            // If error says model is unavailable, break inner retry loop and try next candidate model
+            if (/no longer available|not found|not supported/i.test(err.message)) {
+              break;
+            }
+            if (attempt < delays.length) {
+              await new Promise(r => setTimeout(r, delays[attempt]));
+            }
           }
         }
       }
